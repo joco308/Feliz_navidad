@@ -121,9 +121,10 @@
     });
   }
 
-  function spawnSparkles(x, y) {
+  function spawnSparkles(x, y, count) {
     if (prefersReducedMotion) return;
-    for (var i = 0; i < 12; i++) {
+    var total = count || 12;
+    for (var i = 0; i < total; i++) {
       var angle = rand(0, Math.PI * 2);
       var speed = rand(0.8, 2.8);
       sparkles.push({
@@ -550,8 +551,8 @@
   var lightboxPrev = document.getElementById("lightboxPrev");
   var lightboxNext = document.getElementById("lightboxNext");
 
-  var activeImg = photoA;
-  var inactiveImg = photoB;
+  var activeImg = photoB;
+  var inactiveImg = photoA;
   var currentPhotoIndex = -1;
   var photoRequestId = 0;
   var photoThumbButtons = [];
@@ -595,6 +596,13 @@
     var photo = photos[index];
     photoCaption.textContent = photo.caption || "";
     photoCounter.textContent = index + 1 + " / " + photos.length;
+
+    photoCaption.classList.remove("is-revealing");
+    photoCounter.classList.remove("is-revealing");
+    void photoCaption.offsetWidth;
+    photoCaption.classList.add("is-revealing");
+    photoCounter.classList.add("is-revealing");
+
     updateThumbState();
     if (lightboxOpen) updateLightboxContent(index);
   }
@@ -825,22 +833,26 @@
     { passive: true }
   );
 
-  photoFrame.addEventListener("mouseenter", function () {
+  photoFrame.addEventListener("pointerenter", function (event) {
+    if (event.pointerType !== "mouse") return;
     galleryHoverPaused = true;
     stopGalleryTimer();
   });
 
-  photoFrame.addEventListener("mouseleave", function () {
+  photoFrame.addEventListener("pointerleave", function (event) {
+    if (event.pointerType !== "mouse") return;
     galleryHoverPaused = false;
     startGalleryTimer();
   });
 
-  photoThumbs.addEventListener("mouseenter", function () {
+  photoThumbs.addEventListener("pointerenter", function (event) {
+    if (event.pointerType !== "mouse") return;
     galleryHoverPaused = true;
     stopGalleryTimer();
   });
 
-  photoThumbs.addEventListener("mouseleave", function () {
+  photoThumbs.addEventListener("pointerleave", function (event) {
+    if (event.pointerType !== "mouse") return;
     galleryHoverPaused = false;
     startGalleryTimer();
   });
@@ -937,6 +949,12 @@
   var pauseBtn = document.getElementById("pauseBtn");
   var repeatBtn = document.getElementById("repeatBtn");
   var readAllBtn = document.getElementById("readAllBtn");
+  var letterStep = document.getElementById("letterStep");
+  var letterProgress = document.getElementById("letterProgress");
+  var letterProgressFill = document.getElementById("letterProgressFill");
+  var totalLetterChars = segments.reduce(function (sum, segment) {
+    return sum + segment.text.length;
+  }, 0);
 
   var typeState = {
     segmentIndex: 0,
@@ -949,6 +967,38 @@
     currentTextNode: null,
     currentCaret: null,
   };
+  var lastLetterPercent = -1;
+
+  function updateLetterProgress(segmentIndex, charIndex, finished) {
+    var done = 0;
+    for (var i = 0; i < segments.length; i++) {
+      if (finished || i < segmentIndex) {
+        done += segments[i].text.length;
+      } else if (i === segmentIndex) {
+        done += Math.min(charIndex, segments[i].text.length);
+      }
+    }
+    var percent = totalLetterChars
+      ? Math.min(100, Math.round((done / totalLetterChars) * 100))
+      : 0;
+
+    if (percent !== lastLetterPercent) {
+      lastLetterPercent = percent;
+      if (letterProgressFill) letterProgressFill.style.width = percent + "%";
+      if (letterProgress) {
+        letterProgress.setAttribute("aria-valuenow", String(percent));
+      }
+    }
+
+    if (letterStep) {
+      if (finished) {
+        letterStep.textContent = "Carta completa";
+      } else if (segmentIndex < segments.length) {
+        letterStep.textContent =
+          "Párrafo " + (segmentIndex + 1) + " / " + segments.length;
+      }
+    }
+  }
 
   function settlePreviousParagraphs() {
     var paragraphs = letterText.querySelectorAll("p");
@@ -1016,6 +1066,7 @@
         paragraph.classList.add("is-in");
       });
     }
+    updateLetterProgress(typeState.segmentIndex, typeState.charIndex, false);
     typeStep();
   }
 
@@ -1031,6 +1082,7 @@
       if (typeState.currentTextNode) {
         typeState.currentTextNode.nodeValue = text.slice(0, typeState.charIndex);
       }
+      updateLetterProgress(typeState.segmentIndex, typeState.charIndex, false);
       if (typeState.charIndex % 6 === 0 || typeState.charIndex === text.length) {
         keepActiveParagraphVisible();
       }
@@ -1056,6 +1108,7 @@
     removeCaret();
     pauseBtn.disabled = true;
     window.clearTimeout(typeState.timerId);
+    updateLetterProgress(segments.length, 0, true);
   }
 
   function resetLetter() {
@@ -1074,6 +1127,7 @@
     letterText.innerHTML = "";
     letterText.scrollTop = 0;
     srAnnounce.textContent = "";
+    updateLetterProgress(0, 0, false);
 
     if (prefersReducedMotion) {
       readAllNow();
@@ -1107,6 +1161,7 @@
     letterText.scrollTop = 0;
 
     srAnnounce.textContent = fullText.join(" ");
+    updateLetterProgress(segments.length, 0, true);
   }
 
   pauseBtn.addEventListener("click", function () {
@@ -1140,6 +1195,14 @@
     if (introOpening) return;
     introOpening = true;
     openGiftBtn.disabled = true;
+    var giftRect = openGiftBtn.getBoundingClientRect();
+    if (!prefersReducedMotion) {
+      spawnSparkles(
+        giftRect.left + giftRect.width / 2,
+        giftRect.top + giftRect.height / 2,
+        28
+      );
+    }
     introScreen.classList.add("is-leaving");
 
     window.setTimeout(

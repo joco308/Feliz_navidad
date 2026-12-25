@@ -20,7 +20,7 @@
     rel="stylesheet"
   />
 
-  <link rel="stylesheet" href="./styles.css?v=4" />
+  <link rel="stylesheet" href="./styles.css?v=5" />
 </head>
 <body>
   <!-- Fondo animado: nieve cayendo + luces bokeh doradas -->
@@ -52,8 +52,10 @@
         Una cartita para ti, antes de que se acabe esta noche.
       </p>
       <button id="openGiftBtn" class="btn btn-primary" type="button">
+        <span class="btn-gift" aria-hidden="true">&#127873;</span>
         Abrir regalo
       </button>
+      <p class="intro-tip">Toca para abrir tu carta</p>
     </div>
   </section>
 
@@ -61,7 +63,7 @@
   <main id="letterScreen" class="screen letter-screen" hidden>
     <div class="gallery-column">
       <div id="photoFrame" class="photo-frame">
-        <img id="photoA" class="photo-img is-active" alt="" />
+        <img id="photoA" class="photo-img" alt="" />
         <img id="photoB" class="photo-img" alt="" />
         <div id="photoFallback" class="photo-fallback" hidden>
           <span class="fallback-mark" aria-hidden="true">&#10052;</span>
@@ -106,14 +108,28 @@
           aria-label="Miniaturas de fotos"
         ></div>
         <p class="gallery-hint">
-          Toca una miniatura, usa las flechas o desliza para ver cada recuerdo.
-          Toca la foto para ampliarla.
+          <span>Desliza la foto o toca una miniatura</span>
+          <span class="hint-extra"> · Toca la foto para ampliarla</span>
         </p>
       </div>
     </div>
 
     <div class="letter-panel">
-      <p class="letter-salute">Para ti, mi amor</p>
+      <div class="letter-head">
+        <p class="letter-salute">Para ti, mi amor</p>
+        <span id="letterStep" class="letter-step">Párrafo 1 / 4</span>
+      </div>
+      <div
+        id="letterProgress"
+        class="letter-progress"
+        role="progressbar"
+        aria-label="Progreso de la carta"
+        aria-valuemin="0"
+        aria-valuemax="100"
+        aria-valuenow="0"
+      >
+        <span id="letterProgressFill"></span>
+      </div>
 
       <div id="letterText" class="letter-text" aria-hidden="true"></div>
       <div id="srAnnounce" class="sr-only" aria-live="polite"></div>
@@ -174,6 +190,6 @@
     </div>
   </div>
 
-  <script src="./main.js?v=4" defer></script>
+  <script src="./main.js?v=5" defer></script>
 </body>
 </html>
