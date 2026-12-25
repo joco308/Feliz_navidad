@@ -7,6 +7,11 @@
     content="width=device-width, initial-scale=1.0, viewport-fit=cover"
   />
   <title>Nuestra primera Navidad juntos</title>
+  <meta
+    name="description"
+    content="Una cartita de Navidad para ti, mi amor. Nuestra primera Navidad juntos."
+  />
+  <meta name="theme-color" content="#060a18" />
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -31,10 +36,14 @@
     <span class="music-icon" id="musicIcon" aria-hidden="true">&#9834;</span>
     <span class="sr-only" id="musicLabel">Reproducir música navideña</span>
   </button>
+  <p id="musicHint" class="music-hint" role="status" hidden>
+    Toca para activar la música
+  </p>
 
   <!-- Pantalla inicial -->
   <section id="introScreen" class="screen intro-screen">
     <div class="intro-content">
+      <span class="intro-ornament" aria-hidden="true">&#10052;</span>
       <p class="intro-salute">24 de diciembre</p>
       <h1 class="intro-title">
         Nuestra primera Navidad<br /><span>juntos</span>

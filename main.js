@@ -9,7 +9,8 @@
     musica/navidad.mp3                                  (opcional)
 
   Si una foto no existe se muestra un respaldo visual automáticamente.
-  Si la música no existe o el navegador bloquea la reproducción, el
+  La música intenta reproducirse sola; si el navegador bloquea el autoplay,
+  se activa con el primer toque/clic/tecla. Si el archivo no existe, el
   botón de música se deshabilita solo, sin romper el resto de la página.
 */
 
@@ -21,7 +22,7 @@
   ).matches;
 
   /* =================================================================
-     1. Fondo animado: nieve + luces bokeh doradas
+     1. Fondo animado: estrellas + nieve + luces bokeh doradas
      ================================================================= */
 
   var canvas = document.getElementById("bg-canvas");
@@ -31,7 +32,11 @@
   var dpr = 1;
   var bokehParticles = [];
   var snowParticles = [];
+  var stars = [];
+  var shootingStars = [];
+  var twinkleTime = 0;
   var rafId = null;
+  var lastFrameTime = 0;
 
   function rand(min, max) {
     return Math.random() * (max - min) + min;
@@ -78,16 +83,61 @@
     }
   }
 
+  function createStars(count) {
+    stars = [];
+    for (var i = 0; i < count; i++) {
+      stars.push({
+        x: rand(0, width),
+        y: rand(0, height * 0.82),
+        r: rand(0.5, 1.6),
+        baseAlpha: rand(0.25, 0.85),
+        phase: rand(0, Math.PI * 2),
+        speed: rand(0.015, 0.045),
+        gold: Math.random() < 0.35,
+      });
+    }
+  }
+
   function initParticles() {
     var isSmallScreen = width < 640;
     var density = prefersReducedMotion ? 0.35 : 1;
+    createStars(Math.round((isSmallScreen ? 45 : 90) * density));
     createBokeh(Math.round((isSmallScreen ? 9 : 14) * density));
     createSnow(Math.round((isSmallScreen ? 55 : 130) * density));
+    shootingStars = [];
+  }
+
+  function spawnShootingStar() {
+    shootingStars.push({
+      x: rand(width * 0.35, width * 1.05),
+      y: rand(-20, height * 0.35),
+      vx: rand(-8.5, -5) * (width < 640 ? 0.7 : 1),
+      vy: rand(4, 6.5),
+      length: rand(70, 140),
+      lineWidth: rand(1.2, 2.2),
+      alpha: rand(0.55, 0.9),
+      life: 1,
+    });
   }
 
   function drawFrame() {
     ctx.clearRect(0, 0, width, height);
 
+    // Estrellas titilando
+    for (var i = 0; i < stars.length; i++) {
+      var star = stars[i];
+      var twinkle = prefersReducedMotion
+        ? 0.85
+        : 0.55 + 0.45 * Math.sin(star.phase + twinkleTime * star.speed);
+      ctx.globalAlpha = star.baseAlpha * twinkle;
+      ctx.fillStyle = star.gold ? "#f1dba3" : "#ffffff";
+      ctx.beginPath();
+      ctx.arc(star.x, star.y, star.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    // Luces bokeh doradas
     bokehParticles.forEach(function (b) {
       var gradient = ctx.createRadialGradient(b.x, b.y, 0, b.x, b.y, b.r);
       gradient.addColorStop(0, "rgba(241, 219, 163, " + b.alpha + ")");
@@ -98,6 +148,28 @@
       ctx.fill();
     });
 
+    // Estrellas fugaces
+    shootingStars.forEach(function (s) {
+      var speed = Math.sqrt(s.vx * s.vx + s.vy * s.vy);
+      if (!speed) return;
+      var tailX = s.x - (s.vx / speed) * s.length;
+      var tailY = s.y - (s.vy / speed) * s.length;
+      var trail = ctx.createLinearGradient(tailX, tailY, s.x, s.y);
+      trail.addColorStop(0, "rgba(241, 219, 163, 0)");
+      trail.addColorStop(0.7, "rgba(241, 219, 163, " + s.alpha * 0.45 + ")");
+      trail.addColorStop(1, "rgba(255, 248, 225, " + s.alpha + ")");
+      ctx.globalAlpha = Math.max(0, Math.min(1, s.life));
+      ctx.strokeStyle = trail;
+      ctx.lineWidth = s.lineWidth;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(tailX, tailY);
+      ctx.lineTo(s.x, s.y);
+      ctx.stroke();
+    });
+    ctx.globalAlpha = 1;
+
+    // Copos de nieve
     ctx.fillStyle = "rgba(255, 255, 255, 1)";
     snowParticles.forEach(function (s) {
       ctx.globalAlpha = s.alpha;
@@ -108,19 +180,21 @@
     ctx.globalAlpha = 1;
   }
 
-  function stepParticles() {
+  function stepParticles(dt) {
+    twinkleTime += dt;
+
     bokehParticles.forEach(function (b) {
-      b.y += b.speedY;
-      b.x += b.speedX;
+      b.y += b.speedY * dt;
+      b.x += b.speedX * dt;
       if (b.y + b.r < 0) b.y = height + b.r;
       if (b.x < -b.r) b.x = width + b.r;
       if (b.x > width + b.r) b.x = -b.r;
     });
 
     snowParticles.forEach(function (s) {
-      s.sway += s.swaySpeed;
-      s.y += s.speedY;
-      s.x += s.drift + Math.sin(s.sway) * 0.3;
+      s.sway += s.swaySpeed * dt;
+      s.y += s.speedY * dt;
+      s.x += (s.drift + Math.sin(s.sway) * 0.3) * dt;
       if (s.y - s.r > height) {
         s.y = -s.r;
         s.x = rand(0, width);
@@ -128,10 +202,28 @@
       if (s.x < -5) s.x = width + 5;
       if (s.x > width + 5) s.x = -5;
     });
+
+    if (!prefersReducedMotion && Math.random() < 0.0035 * dt) {
+      spawnShootingStar();
+    }
+    for (var i = shootingStars.length - 1; i >= 0; i--) {
+      var s = shootingStars[i];
+      s.x += s.vx * dt;
+      s.y += s.vy * dt;
+      s.life -= 0.014 * dt;
+      if (s.life <= 0 || s.y > height + 120 || s.x < -220) {
+        shootingStars.splice(i, 1);
+      }
+    }
   }
 
-  function loop() {
-    stepParticles();
+  function loop(timestamp) {
+    if (!lastFrameTime) lastFrameTime = timestamp;
+    var dt = Math.min((timestamp - lastFrameTime) / 16.667, 3);
+    if (dt > 0) {
+      lastFrameTime = timestamp;
+      stepParticles(dt);
+    }
     drawFrame();
     rafId = window.requestAnimationFrame(loop);
   }
@@ -141,7 +233,8 @@
     if (prefersReducedMotion) {
       drawFrame();
     } else {
-      loop();
+      lastFrameTime = 0;
+      rafId = window.requestAnimationFrame(loop);
     }
   }
 
@@ -150,6 +243,7 @@
       window.cancelAnimationFrame(rafId);
       rafId = null;
     }
+    lastFrameTime = 0;
   }
 
   document.addEventListener("visibilitychange", function () {
@@ -163,12 +257,14 @@
   window.addEventListener("resize", function () {
     resizeCanvas();
     initParticles();
+    if (prefersReducedMotion) drawFrame();
   });
 
   window.addEventListener("orientationchange", function () {
     window.setTimeout(function () {
       resizeCanvas();
       initParticles();
+      if (prefersReducedMotion) drawFrame();
     }, 150);
   });
 
@@ -177,20 +273,148 @@
   startAnimation();
 
   /* =================================================================
-     2. Música navideña opcional (con respaldo seguro si no existe)
+     2. Música navideña con autoplay + respaldo por gesto del usuario
      ================================================================= */
 
   var musicToggle = document.getElementById("musicToggle");
   var musicIcon = document.getElementById("musicIcon");
   var musicLabel = document.getElementById("musicLabel");
+  var musicHint = document.getElementById("musicHint");
   var audio = null;
   var musicAvailable = true;
+  var musicStarting = false;
+  var autoplayBlocked = false;
+  var userPaused = false;
+  var gestureUnlockArmed = false;
+  var gestureEvents = ["pointerdown", "keydown", "touchstart", "click"];
+
+  function setMusicPlayingUi() {
+    musicToggle.classList.remove("is-hinting");
+    musicToggle.classList.add("is-playing");
+    musicToggle.setAttribute("aria-pressed", "true");
+    musicIcon.textContent = "\u23F8";
+    musicLabel.textContent = "Pausar música navideña";
+    musicToggle.title = "Pausar música navideña";
+  }
+
+  function setMusicPausedUi() {
+    musicToggle.classList.remove("is-playing");
+    musicToggle.setAttribute("aria-pressed", "false");
+    musicIcon.textContent = "\u266A";
+    musicLabel.textContent = "Reproducir música navideña";
+    musicToggle.title = "Reproducir música navideña";
+  }
+
+  function hideMusicHint() {
+    if (musicHint) musicHint.hidden = true;
+    musicToggle.classList.remove("is-hinting");
+  }
+
+  function showMusicHint() {
+    musicToggle.classList.add("is-hinting");
+    if (musicHint) musicHint.hidden = false;
+  }
+
+  function disarmGestureUnlock() {
+    if (!gestureUnlockArmed) return;
+    gestureUnlockArmed = false;
+    for (var i = 0; i < gestureEvents.length; i++) {
+      document.removeEventListener(gestureEvents[i], onGlobalGesture, false);
+    }
+  }
+
+  function armGestureUnlock() {
+    if (gestureUnlockArmed || !musicAvailable) return;
+    gestureUnlockArmed = true;
+    for (var i = 0; i < gestureEvents.length; i++) {
+      document.addEventListener(gestureEvents[i], onGlobalGesture, false);
+    }
+  }
+
+  function onGlobalGesture(event) {
+    if (!gestureUnlockArmed) return;
+    if (musicToggle && musicToggle.contains(event.target)) return;
+    if (autoplayBlocked && !userPaused) {
+      attemptPlay();
+    }
+  }
 
   function disableMusic() {
+    if (!musicAvailable) return;
     musicAvailable = false;
+    musicStarting = false;
+    autoplayBlocked = false;
+    disarmGestureUnlock();
+    hideMusicHint();
+    if (audio) {
+      try {
+        audio.pause();
+      } catch (err) {
+        // El audio no estaba disponible; no hay nada más que hacer.
+      }
+    }
     musicToggle.disabled = true;
+    musicToggle.classList.remove("is-playing");
+    musicToggle.setAttribute("aria-pressed", "false");
     musicToggle.title = "Música no disponible";
     musicLabel.textContent = "Música no disponible";
+    musicIcon.textContent = "\u266A";
+  }
+
+  function handlePlayFailure(err) {
+    var name = err && err.name ? err.name : "";
+    if (name === "NotSupportedError") {
+      disableMusic();
+      return;
+    }
+    if (musicAvailable && !userPaused) {
+      autoplayBlocked = true;
+      setMusicPausedUi();
+      showMusicHint();
+      armGestureUnlock();
+    }
+  }
+
+  function attemptPlay() {
+    if (!musicAvailable || !audio || !audio.paused || musicStarting) return;
+    musicStarting = true;
+
+    var playResult;
+    try {
+      playResult = audio.play();
+    } catch (err) {
+      musicStarting = false;
+      handlePlayFailure(err);
+      return;
+    }
+
+    if (playResult && typeof playResult.then === "function") {
+      playResult
+        .then(function () {
+          musicStarting = false;
+          autoplayBlocked = false;
+          userPaused = false;
+          setMusicPlayingUi();
+          hideMusicHint();
+          disarmGestureUnlock();
+        })
+        .catch(function (err) {
+          musicStarting = false;
+          handlePlayFailure(err);
+        });
+    } else {
+      // Navegadores antiguos: play() no devuelve promesa.
+      musicStarting = false;
+      if (!audio.paused) {
+        autoplayBlocked = false;
+        userPaused = false;
+        setMusicPlayingUi();
+        hideMusicHint();
+        disarmGestureUnlock();
+      } else {
+        handlePlayFailure({ name: "NotAllowedError" });
+      }
+    }
   }
 
   function setupAudio() {
@@ -206,28 +430,28 @@
   }
 
   setupAudio();
+  setMusicPausedUi();
+  if (musicAvailable && audio) {
+    // Intento de reproducción automática al cargar; si el navegador lo
+    // bloquea, el primer gesto del usuario la activa.
+    attemptPlay();
+  }
 
   musicToggle.addEventListener("click", function () {
     if (!musicAvailable || !audio) return;
 
-    if (audio.paused) {
-      var playPromise = audio.play();
-      if (playPromise && typeof playPromise.then === "function") {
-        playPromise
-          .then(function () {
-            musicToggle.classList.add("is-playing");
-            musicToggle.setAttribute("aria-pressed", "true");
-            musicIcon.textContent = "\u23F8";
-            musicLabel.textContent = "Pausar música";
-          })
-          .catch(disableMusic);
-      }
+    if (userPaused || audio.paused) {
+      userPaused = false;
+      autoplayBlocked = false;
+      attemptPlay();
     } else {
+      userPaused = true;
+      autoplayBlocked = false;
+      musicStarting = false;
       audio.pause();
-      musicToggle.classList.remove("is-playing");
-      musicToggle.setAttribute("aria-pressed", "false");
-      musicIcon.textContent = "\u266A";
-      musicLabel.textContent = "Reproducir música navideña";
+      setMusicPausedUi();
+      hideMusicHint();
+      disarmGestureUnlock();
     }
   });
 
@@ -266,38 +490,52 @@
   var activeImg = photoA;
   var inactiveImg = photoB;
   var currentPhotoIndex = -1;
+  var photoRequestId = 0;
 
   function showPhotoForSegment(segmentIndex) {
-    var index = segmentIndex % photos.length;
+    var index = ((segmentIndex % photos.length) + photos.length) % photos.length;
     if (index === currentPhotoIndex) return;
     currentPhotoIndex = index;
 
     var photo = photos[index];
-    photoFallback.hidden = true;
+    var requestId = ++photoRequestId;
+    var incoming = inactiveImg;
 
-    inactiveImg.onload = function () {
+    incoming.onload = function () {
+      if (requestId !== photoRequestId) return;
+      incoming.onload = null;
+      incoming.onerror = null;
       photoFallback.hidden = true;
       activeImg.classList.remove("is-active", "is-kenburns");
-      inactiveImg.classList.add("is-active");
-      void inactiveImg.offsetWidth; // fuerza reflow para reiniciar la animación
-      inactiveImg.classList.add("is-kenburns");
+      incoming.classList.add("is-active");
+      void incoming.offsetWidth; // fuerza reflow para reiniciar la animación
+      incoming.classList.add("is-kenburns");
       photoCaption.textContent = photo.caption || "";
 
       var temp = activeImg;
-      activeImg = inactiveImg;
+      activeImg = incoming;
       inactiveImg = temp;
     };
 
-    inactiveImg.onerror = function () {
+    incoming.onerror = function () {
+      if (requestId !== photoRequestId) return;
+      incoming.onload = null;
+      incoming.onerror = null;
       photoFallback.hidden = false;
       photoCaption.textContent = photo.caption || "";
       activeImg.classList.remove("is-active", "is-kenburns");
-      inactiveImg.classList.remove("is-active");
+      incoming.classList.remove("is-active", "is-kenburns");
     };
 
-    inactiveImg.alt = photo.alt || "";
-    inactiveImg.src = photo.src;
+    incoming.alt = photo.alt || "";
+    incoming.src = photo.src;
   }
+
+  // Precarga las fotos para que el cambio entre segmentos sea fluido.
+  photos.forEach(function (photo) {
+    var preload = new Image();
+    preload.src = photo.src;
+  });
 
   /* =================================================================
      4. Carta con revelado progresivo (máquina de escribir + fade-in)
@@ -345,20 +583,50 @@
     phase: "typing", // "typing" | "waiting"
     timerId: null,
     currentP: null,
+    currentTextNode: null,
+    currentCaret: null,
   };
 
   function settlePreviousParagraphs() {
     var paragraphs = letterText.querySelectorAll("p");
-    for (var i = 0; i < paragraphs.length - 1; i++) {
+    for (var i = 0; i < paragraphs.length; i++) {
       paragraphs[i].classList.add("is-settled");
     }
+  }
+
+  function removeCaret() {
+    if (typeState.currentCaret && typeState.currentCaret.parentNode) {
+      typeState.currentCaret.parentNode.removeChild(typeState.currentCaret);
+    }
+    typeState.currentCaret = null;
   }
 
   function buildParagraph(segment) {
     var p = document.createElement("p");
     if (segment.isClosing) p.classList.add("letter-closing");
+
+    var textNode = document.createTextNode("");
+    var caret = document.createElement("span");
+    caret.className = "caret";
+    caret.setAttribute("aria-hidden", "true");
+
+    p.appendChild(textNode);
+    p.appendChild(caret);
     letterText.appendChild(p);
+
+    typeState.currentP = p;
+    typeState.currentTextNode = textNode;
+    typeState.currentCaret = caret;
     return p;
+  }
+
+  function keepActiveParagraphVisible() {
+    if (letterText.scrollHeight <= letterText.clientHeight + 2) return;
+    var distanceFromBottom =
+      letterText.scrollHeight - letterText.scrollTop - letterText.clientHeight;
+    if (distanceFromBottom < 90) {
+      letterText.scrollTop = letterText.scrollHeight;
+    }
   }
 
   function scheduleNextSegment(fullText) {
@@ -378,10 +646,11 @@
       return;
     }
     if (typeState.charIndex === 0) {
+      removeCaret();
       settlePreviousParagraphs();
-      typeState.currentP = buildParagraph(segments[typeState.segmentIndex]);
+      var paragraph = buildParagraph(segments[typeState.segmentIndex]);
       window.requestAnimationFrame(function () {
-        typeState.currentP.classList.add("is-in");
+        paragraph.classList.add("is-in");
       });
       showPhotoForSegment(typeState.segmentIndex);
     }
@@ -392,24 +661,37 @@
     if (typeState.paused || typeState.finished) return;
 
     var segment = segments[typeState.segmentIndex];
+    if (!segment) return;
     var text = segment.text;
 
     if (typeState.charIndex < text.length) {
       typeState.charIndex++;
-      typeState.currentP.textContent = text.slice(0, typeState.charIndex);
+      if (typeState.currentTextNode) {
+        typeState.currentTextNode.nodeValue = text.slice(0, typeState.charIndex);
+      }
+      if (typeState.charIndex % 6 === 0 || typeState.charIndex === text.length) {
+        keepActiveParagraphVisible();
+      }
       var lastChar = text.charAt(typeState.charIndex - 1);
       var delay = 24 + Math.random() * 18;
-      if (lastChar === "." || lastChar === "," || lastChar === ";" || lastChar === "…") {
+      if (
+        lastChar === "." ||
+        lastChar === "," ||
+        lastChar === ";" ||
+        lastChar === "\u2026"
+      ) {
         delay += 150;
       }
       typeState.timerId = window.setTimeout(typeStep, delay);
     } else {
+      removeCaret();
       scheduleNextSegment(text);
     }
   }
 
   function finishLetter() {
     typeState.finished = true;
+    removeCaret();
     pauseBtn.disabled = true;
     window.clearTimeout(typeState.timerId);
   }
@@ -422,12 +704,18 @@
     typeState.finished = false;
     typeState.phase = "typing";
     typeState.currentP = null;
+    typeState.currentTextNode = null;
+    typeState.currentCaret = null;
 
     pauseBtn.disabled = false;
     pauseBtn.textContent = "Pausar";
     letterText.innerHTML = "";
+    letterText.scrollTop = 0;
     srAnnounce.textContent = "";
     currentPhotoIndex = -1;
+    photoRequestId++;
+    photoFallback.hidden = true;
+    photoCaption.textContent = "";
 
     if (prefersReducedMotion) {
       readAllNow();
@@ -440,6 +728,10 @@
     window.clearTimeout(typeState.timerId);
     typeState.finished = true;
     typeState.paused = false;
+    typeState.phase = "typing";
+    typeState.currentP = null;
+    typeState.currentTextNode = null;
+    typeState.currentCaret = null;
     pauseBtn.disabled = true;
     pauseBtn.textContent = "Pausar";
 
@@ -454,6 +746,7 @@
       letterText.appendChild(p);
       fullText.push(segment.text);
     });
+    letterText.scrollTop = 0;
 
     srAnnounce.textContent = fullText.join(" ");
     showPhotoForSegment(segments.length - 1);
@@ -484,13 +777,19 @@
   var introScreen = document.getElementById("introScreen");
   var letterScreen = document.getElementById("letterScreen");
   var openGiftBtn = document.getElementById("openGiftBtn");
+  var introOpening = false;
 
   openGiftBtn.addEventListener("click", function () {
+    if (introOpening) return;
+    introOpening = true;
+    openGiftBtn.disabled = true;
     introScreen.classList.add("is-leaving");
+
     window.setTimeout(
       function () {
         introScreen.hidden = true;
         letterScreen.hidden = false;
+        letterText.scrollTop = 0;
 
         if (prefersReducedMotion) {
           readAllNow();
@@ -498,7 +797,7 @@
           startSegment();
         }
       },
-      prefersReducedMotion ? 0 : 650
+      prefersReducedMotion ? 20 : 650
     );
   });
 })();

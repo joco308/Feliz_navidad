@@ -24,6 +24,10 @@
   box-sizing: border-box;
 }
 
+[hidden] {
+  display: none !important;
+}
+
 html,
 body {
   height: 100%;
@@ -44,6 +48,37 @@ body {
     radial-gradient(ellipse at 100% 112%, rgba(42, 15, 31, 0.65), transparent 60%),
     linear-gradient(160deg, var(--bg-navy-1), var(--bg-navy-2) 72%);
   overflow-x: hidden;
+}
+
+/* Resplandor aurora que se mueve muy lentamente detrás del canvas */
+body::before {
+  content: "";
+  position: fixed;
+  inset: -12%;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(
+      closest-side at 28% 32%,
+      rgba(217, 178, 106, 0.1),
+      transparent 70%
+    ),
+    radial-gradient(
+      closest-side at 74% 68%,
+      rgba(126, 74, 152, 0.12),
+      transparent 72%
+    );
+  filter: blur(8px);
+  animation: auroraDrift 20s ease-in-out infinite alternate;
+}
+
+@keyframes auroraDrift {
+  from {
+    transform: translate3d(-2%, -1%, 0) scale(1);
+  }
+  to {
+    transform: translate3d(2%, 2%, 0) scale(1.06);
+  }
 }
 
 img {
@@ -100,6 +135,8 @@ button:focus-visible {
 }
 
 .btn-primary {
+  position: relative;
+  overflow: hidden;
   border: none;
   background: linear-gradient(135deg, var(--gold-soft), var(--gold) 70%);
   color: #241403;
@@ -107,9 +144,42 @@ button:focus-visible {
   box-shadow: var(--shadow-gold);
 }
 
-.btn-primary:hover {
+.btn-primary::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -120%;
+  width: 60%;
+  height: 100%;
+  pointer-events: none;
+  background: linear-gradient(
+    105deg,
+    transparent,
+    rgba(255, 255, 255, 0.5),
+    transparent
+  );
+  transform: skewX(-18deg);
+  animation: btnSheen 4.5s ease-in-out infinite;
+}
+
+@keyframes btnSheen {
+  0%,
+  60% {
+    left: -120%;
+  }
+  100% {
+    left: 160%;
+  }
+}
+
+.btn-primary:hover:not(:disabled) {
   transform: translateY(-2px);
   box-shadow: 0 0 60px rgba(217, 178, 106, 0.3);
+}
+
+.btn-primary:disabled {
+  opacity: 0.65;
+  cursor: default;
 }
 
 .btn-ghost {
@@ -160,11 +230,70 @@ button:focus-visible {
 
 .music-toggle.is-playing {
   box-shadow: 0 0 18px rgba(217, 178, 106, 0.35);
+  animation: musicGlow 3.4s ease-in-out infinite;
+}
+
+@keyframes musicGlow {
+  0%,
+  100% {
+    box-shadow: 0 0 12px rgba(217, 178, 106, 0.25);
+  }
+  50% {
+    box-shadow: 0 0 26px rgba(217, 178, 106, 0.55);
+  }
+}
+
+.music-toggle.is-hinting {
+  border-color: var(--gold);
+  animation: musicPulse 2s ease-in-out infinite;
+}
+
+@keyframes musicPulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(217, 178, 106, 0.3);
+  }
+  50% {
+    box-shadow: 0 0 0 10px rgba(217, 178, 106, 0);
+    transform: scale(1.05);
+  }
 }
 
 .music-toggle:disabled {
   opacity: 0.35;
   cursor: not-allowed;
+}
+
+.music-hint {
+  position: fixed;
+  top: calc(4.4rem + env(safe-area-inset-top, 0px));
+  right: calc(1.1rem + env(safe-area-inset-right, 0px));
+  z-index: 5;
+  max-width: min(15rem, calc(100vw - 2rem));
+  margin: 0;
+  padding: 0.5rem 0.85rem;
+  border-radius: 999px;
+  border: 1px solid var(--gold-dim);
+  background: rgba(6, 10, 24, 0.78);
+  backdrop-filter: blur(8px);
+  color: var(--cream);
+  font-size: 0.78rem;
+  letter-spacing: 0.02em;
+  text-align: center;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+  pointer-events: none;
+  animation: hintIn 0.5s var(--ease) both;
+}
+
+@keyframes hintIn {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 /* ---------------------------------------------------------------
@@ -197,6 +326,28 @@ button:focus-visible {
   max-width: 34rem;
 }
 
+.intro-ornament {
+  display: inline-block;
+  margin-bottom: 0.4rem;
+  font-size: 1.6rem;
+  line-height: 1;
+  color: var(--gold-soft);
+  text-shadow: 0 0 18px rgba(217, 178, 106, 0.45);
+  animation: ornamentFloat 4.5s ease-in-out infinite;
+}
+
+@keyframes ornamentFloat {
+  0%,
+  100% {
+    transform: translateY(0) rotate(0deg);
+    opacity: 0.75;
+  }
+  50% {
+    transform: translateY(-6px) rotate(8deg);
+    opacity: 1;
+  }
+}
+
 .intro-salute {
   margin: 0 0 0.6rem;
   font-family: var(--serif);
@@ -216,6 +367,23 @@ button:focus-visible {
 
 .intro-title span {
   color: var(--gold-soft);
+  background: linear-gradient(
+    100deg,
+    var(--gold-soft) 20%,
+    #fff6d8 40%,
+    var(--gold-soft) 60%
+  );
+  background-size: 200% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: titleShimmer 5s linear infinite;
+}
+
+@keyframes titleShimmer {
+  to {
+    background-position: -200% center;
+  }
 }
 
 .intro-subtitle {
@@ -271,6 +439,44 @@ button:focus-visible {
   border: 1px solid var(--gold-dim);
   box-shadow: var(--shadow-gold);
   background: linear-gradient(160deg, #0d0618, #1c0d12);
+  animation: frameGlow 6s ease-in-out infinite;
+}
+
+.photo-frame::after {
+  content: "";
+  position: absolute;
+  inset: -35%;
+  z-index: 2;
+  pointer-events: none;
+  background: linear-gradient(
+    112deg,
+    transparent 42%,
+    rgba(255, 240, 200, 0.16) 50%,
+    transparent 58%
+  );
+  transform: translateX(-70%) rotate(6deg);
+  animation: frameSweep 8s ease-in-out infinite;
+}
+
+@keyframes frameGlow {
+  0%,
+  100% {
+    box-shadow: var(--shadow-gold);
+  }
+  50% {
+    box-shadow: 0 0 70px rgba(217, 178, 106, 0.28);
+  }
+}
+
+@keyframes frameSweep {
+  0%,
+  55% {
+    transform: translateX(-70%) rotate(6deg);
+  }
+  80%,
+  100% {
+    transform: translateX(70%) rotate(6deg);
+  }
 }
 
 .photo-img {
@@ -417,12 +623,19 @@ button:focus-visible {
   font-size: 1.35rem;
   color: var(--gold-soft);
   margin-top: 1.4rem;
+  text-shadow: 0 0 22px rgba(217, 178, 106, 0.28);
 }
 
 .letter-text .caret {
   display: inline-block;
-  width: 0.5ch;
-  color: var(--gold-soft);
+  width: 0.06em;
+  min-width: 2px;
+  height: 1em;
+  margin-left: 0.08em;
+  vertical-align: -0.12em;
+  border-radius: 2px;
+  background: var(--gold-soft);
+  box-shadow: 0 0 10px rgba(217, 178, 106, 0.7);
   animation: blink 1s steps(1) infinite;
 }
 
@@ -517,6 +730,12 @@ button:focus-visible {
     height: 2.5rem;
     font-size: 1rem;
   }
+
+  .music-hint {
+    top: calc(4rem + env(safe-area-inset-top, 0px));
+    right: calc(0.9rem + env(safe-area-inset-right, 0px));
+    font-size: 0.72rem;
+  }
 }
 
 @media (max-width: 360px) {
@@ -565,10 +784,23 @@ button:focus-visible {
    Movimiento reducido
    --------------------------------------------------------------- */
 @media (prefers-reduced-motion: reduce) {
-  * {
+  *,
+  *::before,
+  *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  body::before,
+  .intro-ornament,
+  .intro-title span,
+  .btn-primary::after,
+  .photo-frame,
+  .photo-frame::after,
+  .music-toggle {
+    animation: none !important;
   }
 
   .photo-img.is-kenburns {
