@@ -38,9 +38,9 @@
   }
 
   function resizeCanvas() {
-    dpr = Math.min(window.devicePixelRatio || 1, 2);
     width = window.innerWidth;
     height = window.innerHeight;
+    dpr = Math.min(window.devicePixelRatio || 1, width < 640 ? 1.5 : 2);
     canvas.width = width * dpr;
     canvas.height = height * dpr;
     canvas.style.width = width + "px";
@@ -79,9 +79,10 @@
   }
 
   function initParticles() {
+    var isSmallScreen = width < 640;
     var density = prefersReducedMotion ? 0.35 : 1;
-    createBokeh(Math.round(14 * density));
-    createSnow(Math.round((width < 640 ? 70 : 130) * density));
+    createBokeh(Math.round((isSmallScreen ? 9 : 14) * density));
+    createSnow(Math.round((isSmallScreen ? 55 : 130) * density));
   }
 
   function drawFrame() {
@@ -162,6 +163,13 @@
   window.addEventListener("resize", function () {
     resizeCanvas();
     initParticles();
+  });
+
+  window.addEventListener("orientationchange", function () {
+    window.setTimeout(function () {
+      resizeCanvas();
+      initParticles();
+    }, 150);
   });
 
   resizeCanvas();
