@@ -13,8 +13,8 @@ Static, dependency-free single-page site (a Spanish Christmas letter). No packag
 
 ## Content and behavior quirks
 - All user-facing text and comments are in Spanish; keep new copy in Spanish.
-- Editable content lives in `main.js` arrays: `photos` (src/alt/caption) and `segments` (letter paragraphs; `isClosing` styles the final paragraph).
-- Photos advance by letter segment (`segmentIndex % photos.length`), not independently; photo changes happen via a two-`<img>` crossfade (`photoA`/`photoB`).
+- Editable content lives in `main.js` arrays: `photos` (src/alt/caption) and `segments` (letter paragraphs; `isClosing` styles the final paragraph). Thumbnails are generated from `photos`.
+- The photo gallery is independent of letter typing and starts at the first photo. Once the letter opens it auto-advances (5.2s, or 6s with reduced motion); controls include prev/next buttons, numbered thumbnails, touch swipe, arrow keys, and a click/expand lightbox. Keep the thumbnails, counter, caption, and lightbox in sync when changing photo logic.
 - Missing photo shows `#photoFallback`. A missing/unplayable audio file disables `#musicToggle`; browser-blocked autoplay does not. Preserve these graceful-fallback paths when changing assets or media code.
 - Music tries to autoplay on load; if the browser blocks autoplay, `#musicHint` appears and the first user gesture (`pointerdown`/`keydown`/`touchstart`/`click`) resumes playback. Do not disable the toggle on `NotAllowedError`; only real load/format errors should disable it.
 - `prefers-reduced-motion` short-circuits typing and canvas animation: full letter is rendered immediately via `readAllNow()` and background draws a single frame. Keep both paths consistent.

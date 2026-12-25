@@ -20,7 +20,7 @@
     rel="stylesheet"
   />
 
-  <link rel="stylesheet" href="./styles.css" />
+  <link rel="stylesheet" href="./styles.css?v=4" />
 </head>
 <body>
   <!-- Fondo animado: nieve cayendo + luces bokeh doradas -->
@@ -59,15 +59,57 @@
 
   <!-- Pantalla de la carta -->
   <main id="letterScreen" class="screen letter-screen" hidden>
-    <div class="photo-frame">
-      <img id="photoA" class="photo-img is-active" alt="" />
-      <img id="photoB" class="photo-img" alt="" />
-      <div id="photoFallback" class="photo-fallback" hidden>
-        <span class="fallback-mark" aria-hidden="true">&#10052;</span>
-        <p>Nuestra foto especial</p>
+    <div class="gallery-column">
+      <div id="photoFrame" class="photo-frame">
+        <img id="photoA" class="photo-img is-active" alt="" />
+        <img id="photoB" class="photo-img" alt="" />
+        <div id="photoFallback" class="photo-fallback" hidden>
+          <span class="fallback-mark" aria-hidden="true">&#10052;</span>
+          <p>Nuestra foto especial</p>
+        </div>
+        <div class="photo-shade" aria-hidden="true"></div>
+        <p id="photoCaption" class="photo-caption"></p>
+        <span id="photoCounter" class="photo-counter" aria-hidden="true">
+          1 / 4
+        </span>
+        <button
+          id="photoPrevBtn"
+          class="photo-nav photo-nav-prev"
+          type="button"
+          aria-label="Ver foto anterior"
+        >
+          &#10094;
+        </button>
+        <button
+          id="photoNextBtn"
+          class="photo-nav photo-nav-next"
+          type="button"
+          aria-label="Ver siguiente foto"
+        >
+          &#10095;
+        </button>
+        <button
+          id="photoExpandBtn"
+          class="photo-expand"
+          type="button"
+          aria-label="Ampliar foto actual"
+        >
+          Ampliar
+        </button>
       </div>
-      <div class="photo-shade" aria-hidden="true"></div>
-      <p id="photoCaption" class="photo-caption"></p>
+
+      <div class="gallery-strip">
+        <div
+          id="photoThumbs"
+          class="photo-thumbs"
+          role="tablist"
+          aria-label="Miniaturas de fotos"
+        ></div>
+        <p class="gallery-hint">
+          Toca una miniatura, usa las flechas o desliza para ver cada recuerdo.
+          Toca la foto para ampliarla.
+        </p>
+      </div>
     </div>
 
     <div class="letter-panel">
@@ -90,6 +132,48 @@
     </div>
   </main>
 
-  <script src="./main.js" defer></script>
+  <!-- Visor de foto ampliada -->
+  <div
+    id="lightbox"
+    class="lightbox"
+    role="dialog"
+    aria-modal="true"
+    aria-label="Foto ampliada"
+    hidden
+  >
+    <button
+      id="lightboxClose"
+      class="lightbox-close"
+      type="button"
+      aria-label="Cerrar foto ampliada"
+    >
+      &times;
+    </button>
+    <button
+      id="lightboxPrev"
+      class="lightbox-nav lightbox-prev"
+      type="button"
+      aria-label="Ver foto anterior"
+    >
+      &#10094;
+    </button>
+    <button
+      id="lightboxNext"
+      class="lightbox-nav lightbox-next"
+      type="button"
+      aria-label="Ver siguiente foto"
+    >
+      &#10095;
+    </button>
+    <div class="lightbox-inner">
+      <img id="lightboxImg" class="lightbox-img" alt="" />
+      <div class="lightbox-bar">
+        <p id="lightboxCaption" class="lightbox-caption"></p>
+        <span id="lightboxCounter" class="lightbox-counter"></span>
+      </div>
+    </div>
+  </div>
+
+  <script src="./main.js?v=4" defer></script>
 </body>
 </html>
